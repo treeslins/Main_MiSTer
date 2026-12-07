@@ -106,6 +106,7 @@ typedef struct {
 	char debug;
 	uint8_t lookahead;
 	char main[1024];
+	uint8_t osd_language; // 0: original English, 1: Simplified Chinese
 	char vfilter_interlace_default[1023];
 	char autofire_rates[3072];
 	uint8_t autofire_on_directions;
@@ -116,7 +117,7 @@ typedef struct {
 	uint16_t hdmi_off;
 	uint32_t keyboard_as_joystick[256];
 	uint8_t sanity_check;
-	uint8_t osd_language; // 0: original English, 1: Simplified Chinese
+	uint8_t remember_last_core;
 } cfg_t;
 
 extern cfg_t cfg;
