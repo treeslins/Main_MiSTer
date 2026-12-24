@@ -755,7 +755,7 @@ static void parse_config()
 				substrcpy(ext, p, 1);
 				while (strlen(ext) % 3) strcat(ext, " ");
 
-				if (FileLoadConfig(str, str, sizeof(str)) && str[0])
+				if ((FileLoadConfig(str, str, sizeof(str)) && str[0]) || (is_mac_scsi_family() && mac_default_image(p[2] - '0', ext, str, sizeof(str))))
 				{
 					int idx = p[2] - '0';
 					StoreIdx_S(idx, str);
@@ -1308,6 +1308,8 @@ void user_io_init(const char *path, const char *xml)
 	decalpha_enet_stop();
 	xl1200_enet_stop();
 	bebox_enet_stop();
+	skinkmax_enet_stop();
+	skinkmax_share_stop();
 
 	// we need to set the directory to where the XML file (MRA) is
 	// not the RBF. The RBF will be in arcade, which the user shouldn't
@@ -1425,6 +1427,7 @@ void user_io_init(const char *path, const char *xml)
 	is_decalpha();
 	is_xl1200();
 	is_bebox();
+	is_skinkmax();
 	is_marty();
 	is_pcfx();
 	is_playdia();
@@ -1518,6 +1521,11 @@ void user_io_init(const char *path, const char *xml)
 				if (is_decalpha()) decalpha_enet_start();
 				if (is_xl1200()) xl1200_enet_start();
 				if (is_bebox()) bebox_enet_start();
+				if (is_skinkmax())
+				{
+					skinkmax_enet_start();
+					skinkmax_share_start();
+				}
 
 				if (xml && isXmlName(xml) == 1)
 				{
