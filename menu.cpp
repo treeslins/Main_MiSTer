@@ -379,7 +379,7 @@ static const char *info_top = "\x80\x81\x81\x81\x81\x81\x81\x81\x81\x81\x81\x81\
 static const char *info_bottom = "\x85\x81\x81\x81\x81\x81\x81\x81\x81\x81\x81\x81\x81\x81\x81\x81\x81\x81\x81\x81\x81\x81\x81\x81\x81\x81\x81\x81\x84";
 
 // file selection menu variables
-static char fs_pFileExt[13] = "xxx";
+static char fs_pFileExt[256] = "xxx";
 static uint32_t fs_ExtLen = 0;
 static uint32_t fs_Options;
 static uint32_t fs_MenuSelect;
@@ -390,15 +390,22 @@ static advancedButtonMap abm_edit_map = {};
 static advancedButtonMap *abm_edit_ptr = NULL;
 static int abm_dev_num = 0;
 
-static char* GetExt(char *ext)
+static char* GetExt(char *ext, int prefix_len)
 {
-	static char extlist[32];
+	static char extlist[128];
 	char *p = extlist;
+	extlist[1] = 0;
 
-	while (*ext) {
+	// each entry takes up to 4 characters and a terminator
+	while (*ext && (p - extlist) <= (int)sizeof(extlist) - 5) {
 		strcpy(p, ",");
 		strncat(p, ext, 3);
 		while (*(p + strlen(p) - 1) == ' ') *(p + strlen(p) - 1) = 0;
+		if (prefix_len + strlen(extlist + 1) > 29) {
+			if (p == extlist) p++;
+			*p = 0;
+			break;
+		}
 		if (strlen(ext) <= 3) break;
 		ext += 3;
 		p += strlen(p);
@@ -2424,8 +2431,15 @@ void HandleUI(void)
 									strcat(s, " *.");
 									pos = s + strlen(s);
 									substrcpy(pos, p, 1);
-									strcpy(pos, GetExt(pos));
+									strcpy(pos, GetExt(pos, pos - s));
 								}
+							}
+							else if (is_pentium_pc() && (p[0] == 'S') && get_image_name(num))
+							{
+								strcpy(s, " ");
+								substrcpy(s + 1, p, 2);
+								strncat(s, " ", sizeof(s) - strlen(s) - 1);
+								strncat(s, get_image_name(num), sizeof(s) - strlen(s) - 1);
 							}
 							else if ((p[0] == 'S') && get_image_name(num))
 							{
@@ -2447,7 +2461,7 @@ void HandleUI(void)
 								}
 								pos = s + strlen(s);
 								substrcpy(pos, p, 1);
-								strcpy(pos, GetExt(pos));
+								strcpy(pos, GetExt(pos, pos - s));
 							}
 							MenuWrite(entry, s, menusub == selentry, d);
 
@@ -3159,11 +3173,12 @@ void HandleUI(void)
 			int image = d88_image;
 			d88_image = 0;
 
-			if (store_name)
+			if (store_name && !pentium_is_mgl())
 			{
 				char str[64];
 				sprintf(str, "%s.s%d", user_io_get_core_name(), ioctl_index);
-				FileSaveConfig(str, selPath, sizeof(selPath));
+				if (selPath[0]) FileSaveConfig(str, selPath, sizeof(selPath));
+				else FileDeleteConfig(str);
 			}
 
 			menustate = MENU_GENERIC_MAIN1;
@@ -6832,6 +6847,7 @@ void HandleUI(void)
 			else
 			{
 				user_io_status_reset();
+				pentium_reset_settings();
 				char *filename = user_io_create_config_name(1);
 				printf("Saving config to %s\n", filename);
 				user_io_status_save(filename);

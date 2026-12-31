@@ -755,7 +755,7 @@ static void parse_config()
 				substrcpy(ext, p, 1);
 				while (strlen(ext) % 3) strcat(ext, " ");
 
-				if ((FileLoadConfig(str, str, sizeof(str)) && str[0]) || (is_mac_scsi_family() && mac_default_image(p[2] - '0', ext, str, sizeof(str))))
+				if (!pentium_is_mgl() && ((FileLoadConfig(str, str, sizeof(str)) && str[0]) || (is_mac_scsi_family() && mac_default_image(p[2] - '0', ext, str, sizeof(str)))))
 				{
 					int idx = p[2] - '0';
 					StoreIdx_S(idx, str);
@@ -1429,7 +1429,7 @@ void user_io_init(const char *path, const char *xml)
 	is_xl1200();
 	is_bebox();
 	is_skinkmax();
-	is_pentium_pc();
+	pentium_set_mgl(is_pentium_pc() && xml && isXmlName(xml) == 2 && !ovr_name[0]);
 	is_marty();
 	is_pcfx();
 	is_playdia();
@@ -4275,6 +4275,8 @@ unsigned char user_io_ext_idx(char *name, char* ext)
 
 			if (found)
 			{
+				// only 2 bits are sent to the core: all filters past the 4th share 3
+				if (idx > 3) idx = 3;
 				printf("%d\n", idx);
 				return idx;
 			}
